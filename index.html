@@ -113,8 +113,9 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:14p
     <div class="sep"></div>
     <h2>Claude connection</h2>
     <div id="relayStatus" class="mute"></div>
+    <div id="relayFix" class="hidden">
     <div class="row" style="margin-top:10px">
-      <button class="btn small sec" id="btnTest">Test connection</button>
+      <button class="btn small sec" id="btnTest">Check again</button>
     </div>
     <details id="relayHelp">
       <summary>How to set up the Claude connection in Supabase</summary>
@@ -123,11 +124,12 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:14p
         <li>Press <b>Copy relay code</b> below, replace <u>all</u> the code in the function's <code>index.ts</code>, and <b>Deploy</b>. The new code also allows Claude's web search, which Label Check needs.</li>
         <li>Function settings: turn <b>off</b> "Verify JWT". The relay checks you are signed in itself.</li>
         <li>Edge Functions &gt; Secrets: <code>ANTHROPIC_API_KEY</code> (your key) and <code>AI_OWNER_EMAIL</code> (the email you sign in with). Type the key only there.</li>
-        <li>Press <b>Test connection</b>. It costs nothing.</li>
+        <li>Press <b>Check again</b>. It costs nothing.</li>
       </ol>
       <div style="margin-top:10px"><button class="btn small sec" id="btnCopyRelay">Copy relay code</button></div>
       <div id="relayCopyMsg" style="margin-top:8px"></div>
     </details>
+    </div>
 
     <div class="sep"></div>
     <h2>Preferences</h2>
@@ -149,10 +151,6 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:14p
       <div id="oldHist" class="hidden">
         <p class="mute" style="margin-top:0" id="oldHistText"></p>
         <button class="btn small sec" id="btnMoveHist">Move old scans to Supabase</button>
-      </div>
-      <div id="oldKey" class="hidden" style="margin-top:12px">
-        <p class="mute" style="margin-top:0">An API key is still saved in this browser from the earlier version. It is no longer used.</p>
-        <button class="btn small sec" id="btnDropKey">Remove key from this browser</button>
       </div>
       <div id="oldMsg" style="margin-top:10px"></div>
     </div>
@@ -193,7 +191,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:14p
   </div>
 
   <p class="mute" style="text-align:center;margin-top:20px">General information only, not medical or dietary advice. For allergies or medical conditions, check with your doctor or dietitian and always read the physical label.</p>
-  <p class="mute" style="text-align:center" id="version">Version 2026-12-03 · Supabase</p>
+  <p class="mute" style="text-align:center" id="version">Version 2026-12-03b · Supabase</p>
 </div>
 
 <script type="text/plain" id="sqlText">-- Label Check: run once in Supabase > SQL Editor (safe to run again)
@@ -537,7 +535,7 @@ async function checkRelay(){
   relay = {state:'checking', why:'', model:''}; drawRelay();
   try{
     const {res, j} = await relayFetch({check:true, model:S.model}, 30000);
-    if(res.ok && j.ok) relay = {state:'ok', why:'', model:j.model};
+    if(res.ok && j.ok){ relay = {state:'ok', why:'', model:j.model}; lsDel('lc_key'); }
     else relay = {state:'error', why:relayProblem(res.status, j), model:''};
   }catch(e){
     relay = {state:'error', why:'No working "ai" function could be reached in Supabase. Set it up in Settings, or check the connection.', model:''};
@@ -545,17 +543,20 @@ async function checkRelay(){
   drawRelay();
 }
 function drawRelay(){
-  const st = $('relayStatus'), line = $('relayLine');
+  const st = $('relayStatus'), line = $('relayLine'), fix = $('relayFix');
   if(relay.state === 'ok'){
-    st.innerHTML = '<div class="okmsg">Connected through Supabase · '+esc(relay.model)+'</div>';
-    line.innerHTML = '';
+    st.innerHTML = '<div class="okmsg">✅ Connected to Claude through Supabase · '+esc(relay.model)+'</div>';
+    line.innerHTML = '<div class="okmsg">✅ Connected to Claude</div>';
+    fix.classList.add('hidden');
   }else if(relay.state === 'error'){
     st.innerHTML = '<div class="err">'+esc(relay.why)+'</div>';
     line.innerHTML = '<div class="err">'+esc(relay.why)+'\n\nOpen Settings > Claude connection for the steps.</div>';
+    fix.classList.remove('hidden');
     $('relayHelp').open = true;
   }else{
     st.textContent = relay.state === 'checking' ? 'Checking…' : '';
-    line.innerHTML = '';
+    line.innerHTML = relay.state === 'checking' ? '<div class="mute">Checking the Claude connection…</div>' : '';
+    fix.classList.add('hidden');
   }
 }
 $('btnTest').onclick = checkRelay;
@@ -860,9 +861,9 @@ function renderHistory(){
 /* ---------- leftovers from the earlier phone-only version ---------- */
 function oldHist(){ try{ const a = JSON.parse(lsGet('lc_hist','[]')); return Array.isArray(a) ? a.filter(x => x && x.obj) : []; }catch(e){ return []; } }
 function showOldData(){
-  const h = oldHist(), k = lsGet('lc_key','');
-  show('oldHist', h.length > 0); show('oldKey', !!k);
-  show('oldData', h.length > 0 || !!k);
+  const h = oldHist();
+  show('oldHist', h.length > 0);
+  show('oldData', h.length > 0);
   if(h.length) $('oldHistText').textContent = h.length + ' scan' + (h.length===1?'':'s') + ' from the earlier version are still saved only on this phone.';
 }
 $('btnMoveHist').onclick = async () => {
@@ -877,7 +878,6 @@ $('btnMoveHist').onclick = async () => {
   if(error){ say('oldMsg','err','Could not move them: '+error.message); return; }
   lsDel('lc_hist'); say('oldMsg','ok','Moved '+rows.length+' scan(s) to Supabase.'); showOldData(); loadHistory();
 };
-$('btnDropKey').onclick = () => { lsDel('lc_key'); say('oldMsg','ok','Key removed from this browser.'); showOldData(); };
 
 boot();
 </script>
