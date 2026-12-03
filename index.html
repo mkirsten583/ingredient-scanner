@@ -23,9 +23,10 @@ h1{font-size:22px;margin:0}
 .card h2{font-size:15px;margin:0 0 10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:600;background:var(--accent);color:#04202e;text-align:center}
 .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn.small{padding:10px 14px;font-size:15px;border-radius:12px}
 .btn:disabled{opacity:.5}
 .row{display:flex;gap:10px}.row>*{flex:1}
-input[type=text],input[type=password],textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
+input[type=text],input[type=password],input[type=email],textarea,select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
 textarea{min-height:110px;resize:vertical}
 label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -46,6 +47,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
 .flag .b{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:#0b1220;margin-left:6px;vertical-align:middle}
 .flag p{margin:6px 0 0;color:#cbd5e1;font-size:15px;line-height:1.4}
 ul.plain{margin:0;padding-left:20px;line-height:1.5}
+ol.plain{margin:6px 0 0;padding-left:22px;line-height:1.55;font-size:14px;color:#cbd5e1}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px}
 .chip.warn{border-color:var(--mod);color:var(--mod)}
@@ -56,37 +58,110 @@ ul.plain{margin:0;padding-left:20px;line-height:1.5}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 .err{background:rgba(239,68,68,.12);border:1px solid var(--high);border-radius:12px;padding:12px;color:#fecaca;font-size:14px;white-space:pre-wrap}
-.hist{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.okmsg{background:rgba(34,197,94,.1);border:1px solid var(--ok);border-radius:12px;padding:10px 12px;color:#bbf7d0;font-size:14px}
+.hist{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .hist:last-child{border:0}
+.hist .btns{display:flex;gap:6px;flex-shrink:0}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px}
 .dot.none{background:var(--ok)}.dot.low{background:var(--low)}.dot.moderate{background:var(--mod)}.dot.high{background:var(--high)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:14px}
+.sep{height:1px;background:var(--line);margin:16px 0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>🔍 Label Check</h1>
-    <button class="icon-btn" id="btnSettings">⚙️ Settings</button>
+    <button class="icon-btn hidden" id="btnSettings">⚙️ Settings</button>
   </header>
+
+  <!-- Sign in -->
+  <div class="card hidden" id="authCard">
+    <h2>Sign in</h2>
+    <p class="mute" style="margin-top:0">Use the same email and password as your other browser tools.</p>
+    <label>Email</label>
+    <input type="email" id="email" autocomplete="username" autocapitalize="none" autocorrect="off">
+    <label>Password</label>
+    <input type="password" id="password" autocomplete="current-password">
+    <div style="height:14px"></div>
+    <button class="btn" id="btnSignIn">Sign in</button>
+    <div id="authMsg" style="margin-top:12px"></div>
+  </div>
+
+  <!-- Database tables missing -->
+  <div class="card hidden" id="setupCard">
+    <h2>One-time database setup</h2>
+    <p style="margin:0 0 8px;line-height:1.45">The Label Check tables are not in Supabase yet.</p>
+    <ol class="plain">
+      <li>Press <b>Copy setup script</b>.</li>
+      <li>Supabase &gt; SQL Editor &gt; New query &gt; paste &gt; <b>Run</b> (safe to run again).</li>
+      <li>Come back here and press <b>Check again</b>.</li>
+    </ol>
+    <div class="row" style="margin-top:14px">
+      <button class="btn small" id="btnCopySql">Copy setup script</button>
+      <button class="btn small sec" id="btnRecheck">Check again</button>
+    </div>
+    <div id="setupMsg" style="margin-top:10px"></div>
+  </div>
 
   <!-- Settings -->
   <div class="card hidden" id="settings">
     <h2>Settings</h2>
-    <label>Anthropic API key (stored only on this phone)</label>
-    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+    <label>Signed in as</label>
+    <div class="row" style="align-items:center"><div id="whoami" style="word-break:break-all"></div><button class="btn small sec" id="btnSignOut" style="flex:0 0 auto;width:auto">Sign out</button></div>
+
+    <div class="sep"></div>
+    <h2>Claude connection</h2>
+    <div id="relayStatus" class="mute"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn small sec" id="btnTest">Test connection</button>
+    </div>
+    <details id="relayHelp">
+      <summary>How to set up the Claude connection in Supabase</summary>
+      <ol class="plain">
+        <li>Supabase &gt; Edge Functions: open the function named <b>ai</b> (the Exercise Tool already uses it). If there is none, create one named exactly <code>ai</code> in lower case.</li>
+        <li>Press <b>Copy relay code</b> below, replace <u>all</u> the code in the function's <code>index.ts</code>, and <b>Deploy</b>. The new code also allows Claude's web search, which Label Check needs.</li>
+        <li>Function settings: turn <b>off</b> "Verify JWT". The relay checks you are signed in itself.</li>
+        <li>Edge Functions &gt; Secrets: <code>ANTHROPIC_API_KEY</code> (your key) and <code>AI_OWNER_EMAIL</code> (the email you sign in with). Type the key only there.</li>
+        <li>Press <b>Test connection</b>. It costs nothing.</li>
+      </ol>
+      <div style="margin-top:10px"><button class="btn small sec" id="btnCopyRelay">Copy relay code</button></div>
+      <div id="relayCopyMsg" style="margin-top:8px"></div>
+    </details>
+
+    <div class="sep"></div>
+    <h2>Preferences</h2>
     <label>Model</label>
     <input type="text" id="model" placeholder="claude-sonnet-5-5">
     <label>Country / regulator to focus on</label>
     <input type="text" id="region" placeholder="Australia (FSANZ)">
+    <label>Australian sources list (one domain per line), used when "Australian sources only" is ticked</label>
+    <textarea id="domains" style="min-height:120px" placeholder="foodstandards.gov.au"></textarea>
     <label>Allergies, diets, health conditions, who it's for (optional)</label>
     <textarea id="profile" placeholder="e.g. Nut allergy in household, avoiding seed oils, kids aged 3 and 6, watching sodium"></textarea>
     <div style="height:12px"></div>
     <button class="btn" id="saveSettings">Save</button>
-    <p class="mute">Your key is sent only to api.anthropic.com. Anyone with this phone's browser data could read it, so use a key with a spend limit.</p>
+    <div id="saveMsg" style="margin-top:10px"></div>
+
+    <div id="oldData" class="hidden">
+      <div class="sep"></div>
+      <h2>Left over on this phone</h2>
+      <div id="oldHist" class="hidden">
+        <p class="mute" style="margin-top:0" id="oldHistText"></p>
+        <button class="btn small sec" id="btnMoveHist">Move old scans to Supabase</button>
+      </div>
+      <div id="oldKey" class="hidden" style="margin-top:12px">
+        <p class="mute" style="margin-top:0">An API key is still saved in this browser from the earlier version. It is no longer used.</p>
+        <button class="btn small sec" id="btnDropKey">Remove key from this browser</button>
+      </div>
+      <div id="oldMsg" style="margin-top:10px"></div>
+    </div>
+
+    <p class="mute" style="margin-top:16px">Photos are sent to Claude through your Supabase function and are not saved. Only the result is kept, in your own Supabase project.</p>
   </div>
 
   <!-- Capture -->
-  <div class="card" id="capture">
+  <div class="card hidden" id="capture">
     <h2>1 · Scan the label</h2>
     <div class="row">
       <button class="btn" id="btnCamera">📷 Take photo</button>
@@ -95,50 +170,395 @@ ul.plain{margin:0;padding-left:20px;line-height:1.5}
     <input type="file" id="fileCam" accept="image/*" capture="environment" class="hidden">
     <input type="file" id="fileLib" accept="image/*" multiple class="hidden">
     <div class="thumbs" id="thumbs"></div>
-    <p class="mute">Photograph the ingredients panel. You can add the front of the pack (for the product name) and the nutrition panel too, up to 4 photos.</p>
+    <p class="mute">Photograph the ingredients panel. Add a photo of the Nutrition Information Panel to see calories and macros, and the front of the pack for the product name (up to 4 photos). One photo can cover both if they are on the same side.</p>
     <label>Or type / paste the ingredients</label>
     <textarea id="manual" placeholder="Water, sugar, maltodextrin, E150d, sodium benzoate..."></textarea>
     <label>Product name (optional)</label>
     <input type="text" id="product" placeholder="e.g. Brand X chocolate milk">
+    <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;margin-top:16px">
+      <input type="checkbox" id="auOnly" style="width:22px;height:22px">
+      <span>🇦🇺 Australian sources only (FSANZ, NHMRC, etc.)<br><span class="mute">Untick to search the wider web as well.</span></span>
+    </label>
     <div style="height:14px"></div>
     <button class="btn" id="btnAnalyse">Analyse ingredients</button>
+    <div id="relayLine" style="margin-top:12px"></div>
   </div>
 
   <div id="status"></div>
   <div id="result"></div>
 
-  <div class="card" id="historyCard">
+  <div class="card hidden" id="historyCard">
     <h2>Recent scans</h2>
     <div id="history"><span class="mute">Nothing yet.</span></div>
   </div>
 
   <p class="mute" style="text-align:center;margin-top:20px">General information only, not medical or dietary advice. For allergies or medical conditions, check with your doctor or dietitian and always read the physical label.</p>
+  <p class="mute" style="text-align:center" id="version">Version 2026-12-03 · Supabase</p>
 </div>
 
-<script>
-const $ = id => document.getElementById(id);
-const LS = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v===null? d : v; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
-};
-let images = []; // {dataUrl, b64}
+<script type="text/plain" id="sqlText">-- Label Check: run once in Supabase > SQL Editor (safe to run again)
+-- Project: Browser Tools (the same project and sign-in as the Exercise Tool)
 
-/* ---------- settings ---------- */
-function loadSettings(){
-  $('apiKey').value  = LS.get('lc_key','');
-  $('model').value   = LS.get('lc_model','claude-sonnet-5-5');
-  $('region').value  = LS.get('lc_region','Australia (FSANZ)');
-  $('profile').value = LS.get('lc_profile','');
-  if(!$('apiKey').value) $('settings').classList.remove('hidden');
-}
-$('btnSettings').onclick = () => $('settings').classList.toggle('hidden');
-$('saveSettings').onclick = () => {
-  LS.set('lc_key', $('apiKey').value.trim());
-  LS.set('lc_model', $('model').value.trim() || 'claude-sonnet-5-5');
-  LS.set('lc_region', $('region').value.trim());
-  LS.set('lc_profile', $('profile').value.trim());
-  $('settings').classList.add('hidden');
+-- One row per scan: the result and the web pages it was based on
+create table if not exists public.label_scans (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  product     text,
+  level       text,
+  data        jsonb not null,
+  sources     jsonb
+);
+create index if not exists label_scans_user_time on public.label_scans (user_id, created_at desc);
+
+-- One row per user: model, region, Australian-sources list and dietary profile
+create table if not exists public.label_settings (
+  user_id     uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  data        jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+
+-- each signed-in user can only see and change their own rows
+alter table public.label_scans enable row level security;
+drop policy if exists "own label scans" on public.label_scans;
+create policy "own label scans" on public.label_scans
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+alter table public.label_settings enable row level security;
+drop policy if exists "own label settings" on public.label_settings;
+create policy "own label settings" on public.label_settings
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+revoke all on public.label_scans, public.label_settings from anon;
+grant select, insert, update, delete on public.label_scans, public.label_settings to authenticated;
+</script>
+<script type="text/plain" id="relayText">// Supabase Edge Function "ai": passes requests from your browser tools to the Claude (Anthropic) API.
+// The API key is read from this project's secrets. It is never in a web page and is never sent to a browser.
+// Secrets to add (Supabase > Edge Functions > Secrets):
+//   ANTHROPIC_API_KEY   the key from console.anthropic.com
+//   AI_OWNER_EMAIL      the email you sign in to the tools with: nobody else may use the relay
+//                       (if it is not set, GARMIN_OWNER_EMAIL is used)
+// Turn OFF "Verify JWT with legacy secret" for this function: it checks the signed-in user itself.
+// Dec 2026: also lets a request use Claude's web search tool (and only that tool), for Label Check.
+
+const AI = 'https://api.anthropic.com';
+const ORIGINS = ['https://mkirsten583.github.io'];
+const MAX_BYTES = 24 * 1024 * 1024;   // room for a 15 MB report once it is encoded
+const MAX_TOKENS = 16000;
+const WAIT_MS = 140000;               // the free plan stops a function at 150 seconds
+const MODEL = /^claude-[a-z0-9.-]{1,60}$/;
+const FIELDS = ['model', 'max_tokens', 'messages', 'system', 'output_config', 'tools'];
+const MAX_SEARCHES = 10;              // most web searches one request may use
+const MAX_DOMAINS = 30;
+const DOMAIN = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/i;
+
+const headers = (req) => {
+  const o = req.headers.get('origin') || '';
+  return {
+    'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0],
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Cache-Control': 'no-store',
+    'Vary': 'Origin',
+  };
 };
+const reply = (req, status, body) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers(req), 'Content-Type': 'application/json' } });
+class Problem extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+
+async function checkOwner(req) {
+  const owner = (Deno.env.get('AI_OWNER_EMAIL') || Deno.env.get('GARMIN_OWNER_EMAIL') || '').trim().toLowerCase();
+  if (!owner) throw new Problem(500, 'setup', 'Add the AI_OWNER_EMAIL secret in Supabase.');
+  const auth = req.headers.get('authorization') || '';
+  const apikey = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '';
+  const r = await fetch(Deno.env.get('SUPABASE_URL') + '/auth/v1/user', { headers: { Authorization: auth, apikey } });
+  if (!r.ok) throw new Problem(401, 'signin', 'Sign in to the tool again.');
+  const user = await r.json();
+  if ((user.email || '').toLowerCase() !== owner) throw new Problem(403, 'owner', 'This relay only works for its owner. Check the AI_OWNER_EMAIL secret.');
+}
+
+// Only Claude's own web search tool may be used, with a capped number of searches.
+function checkTools(tools) {
+  const bad = (m) => new Problem(400, 'request', m);
+  if (!Array.isArray(tools) || tools.length !== 1) throw bad('Only the web search tool is allowed.');
+  const t = tools[0];
+  if (!t || typeof t !== 'object' || t.name !== 'web_search' || !/^web_search_\d{8}$/.test(String(t.type || ''))) throw bad('Only the web search tool is allowed.');
+  const extra = Object.keys(t).find((k) => !['type', 'name', 'max_uses', 'allowed_domains'].includes(k));
+  if (extra) throw bad('That web search setting is not allowed: ' + extra.slice(0, 20));
+  if (t.max_uses !== undefined && (!Number.isInteger(t.max_uses) || t.max_uses < 1 || t.max_uses > MAX_SEARCHES)) throw bad('That many web searches is not allowed.');
+  if (t.allowed_domains !== undefined) {
+    const d = t.allowed_domains;
+    if (!Array.isArray(d) || d.length > MAX_DOMAINS || d.some((x) => typeof x !== 'string' || !DOMAIN.test(x))) throw bad('That list of web sites is not allowed.');
+  }
+}
+
+function apiKey() {
+  const key = (Deno.env.get('ANTHROPIC_API_KEY') || '').trim();
+  if (!key) throw new Problem(500, 'setup', 'Add the ANTHROPIC_API_KEY secret in Supabase.');
+  if (!/^[\x21-\x7e]+$/.test(key)) throw new Problem(500, 'setup', 'The ANTHROPIC_API_KEY secret has spaces or line breaks in it. Paste the key again.');
+  return key;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers(req) });
+  try {
+    if (req.method !== 'POST') throw new Problem(405, 'request', 'Not allowed.');
+    await checkOwner(req);
+    if (Number(req.headers.get('content-length')) > MAX_BYTES) throw new Problem(413, 'size', 'The file is too large for the AI service.');
+    const text = await req.text();
+    if (text.length > MAX_BYTES) throw new Problem(413, 'size', 'The file is too large for the AI service.');
+    let body; try { body = JSON.parse(text); } catch { throw new Problem(400, 'request', 'Not understood.'); }
+    const auth = { 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01' };
+    const signal = AbortSignal.timeout(WAIT_MS);
+
+    // "check": is the key accepted and the model available? No AI request is made, so it costs nothing.
+    if (body?.check) {
+      const model = String(body.model || '');
+      if (!MODEL.test(model)) throw new Problem(400, 'request', 'That model name is not allowed.');
+      const r = await fetch(AI + '/v1/models/' + model, { headers: auth, signal });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return reply(req, r.status, j);
+      return reply(req, 200, { ok: true, model: String(j.display_name || model) });
+    }
+
+    const ask = body?.request;
+    if (!ask || typeof ask !== 'object' || !Array.isArray(ask.messages) || !ask.messages.length) throw new Problem(400, 'request', 'Not understood.');
+    const extra = Object.keys(ask).find((k) => !FIELDS.includes(k));
+    if (extra) throw new Problem(400, 'request', 'That setting is not allowed: ' + extra.slice(0, 20));
+    if (!MODEL.test(String(ask.model || ''))) throw new Problem(400, 'request', 'That model name is not allowed.');
+    if (ask.tools !== undefined) checkTools(ask.tools);
+    if (!Number.isInteger(ask.max_tokens) || ask.max_tokens < 1 || ask.max_tokens > MAX_TOKENS) throw new Problem(400, 'request', 'The reply length asked for is not allowed.');
+    const r = await fetch(AI + '/v1/messages', { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(ask), signal });
+    const out = await r.text();
+    return new Response(out, { status: r.status, headers: { ...headers(req), 'Content-Type': 'application/json' } });
+  } catch (e) {
+    if (e instanceof Problem) return reply(req, e.status, { code: e.code, error: e.message });
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') return reply(req, 504, { code: 'slow', error: 'The AI took longer than Supabase allows (150 seconds on the free plan). Try again, or ask for something shorter.' });
+    console.error(e.message);
+    return reply(req, 502, { code: 'ai', error: 'The relay could not reach the AI service. Try again later.' });
+  }
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+/* ---------- connection (public details only: never put a secret key here) ---------- */
+const SB_URL = 'https://wdbtaxrkuflttpmjsbio.supabase.co';
+const SB_KEY = 'sb_publishable_KLD_TY9p-UfYlIbC0EP1RQ_1a7c8Gss';
+const AUTH_KEY = 'labelcheck-sb-auth-v1';
+const DEFAULT_DOMAINS = ['foodstandards.gov.au','legislation.gov.au','eatforhealth.gov.au','nhmrc.gov.au','health.gov.au'].join('\n');
+const DEFAULTS = {model:'claude-sonnet-5-5', region:'Australia (FSANZ)', profile:'', domains:DEFAULT_DOMAINS, auOnly:true};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet = (k, d) => { try{ const v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } };
+const lsDel = k => { try{ localStorage.removeItem(k); }catch(e){} };
+
+let sb = null, user = null, S = {...DEFAULTS};
+let tablesOk = true;
+let relay = {state:'unknown', why:'', model:''};
+let images = [];       // {dataUrl, b64}
+let histRows = [];
+
+function say(id, kind, text){
+  const el = $(id);
+  el.innerHTML = text ? '<div class="'+(kind==='ok'?'okmsg':'err')+'">'+esc(text)+'</div>' : '';
+}
+function isMissing(e){
+  const m = (e && (e.message||'')) + ' ' + (e && (e.code||''));
+  return /PGRST205|42P01|schema cache|does not exist|relation .* does not exist/i.test(m);
+}
+
+/* ---------- start-up and sign-in ---------- */
+async function boot(){
+  if(!window.supabase){
+    show('authCard', true);
+    say('authMsg', 'err', 'Could not load the Supabase library. Check your connection and reload.');
+    $('btnSignIn').disabled = true;
+    return;
+  }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{storageKey:AUTH_KEY, persistSession:true, autoRefreshToken:true, detectSessionInUrl:false}});
+  const {data} = await sb.auth.getSession();
+  user = (data && data.session && data.session.user) || null;
+  sb.auth.onAuthStateChange((ev, session) => {
+    const u = (session && session.user) || null;
+    if((u && u.id) === (user && user.id)) return;       // nothing changed (also ignores token refreshes)
+    user = u;
+    setTimeout(() => { user ? afterSignIn() : showSignedOut(); }, 0);
+  });
+  user ? afterSignIn() : showSignedOut();
+}
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+
+function showSignedOut(){
+  ['capture','historyCard','settings','setupCard','btnSettings'].forEach(i => show(i, false));
+  show('authCard', true);
+  $('result').innerHTML = ''; $('status').innerHTML = '';
+}
+
+async function afterSignIn(){
+  show('authCard', false);
+  show('btnSettings', true);
+  $('whoami').textContent = user.email || '';
+  try{
+    await loadSettings();
+  }catch(e){
+    setStatus('<div class="err">Could not load your settings: '+esc(e.message||e)+'</div>');
+  }
+  if(!tablesOk){ showTablesMissing(); return; }
+  show('setupCard', false); show('capture', true); show('historyCard', true);
+  fillSettingsForm(); showOldData();
+  checkRelay();
+  loadHistory();
+}
+
+$('btnSignIn').onclick = async () => {
+  const email = $('email').value.trim(), password = $('password').value;
+  if(!email || !password){ say('authMsg','err','Enter your email and password.'); return; }
+  $('btnSignIn').disabled = true; say('authMsg','','');
+  try{
+    const {error} = await sb.auth.signInWithPassword({email, password});
+    if(error) say('authMsg','err', /invalid/i.test(error.message) ? 'The email or password was not accepted.' : error.message);
+    else $('password').value = '';
+  }catch(e){ say('authMsg','err', e.message||String(e)); }
+  $('btnSignIn').disabled = false;
+};
+$('password').addEventListener('keydown', e => { if(e.key==='Enter') $('btnSignIn').click(); });
+$('btnSignOut').onclick = async () => { await sb.auth.signOut(); user = null; showSignedOut(); };
+
+/* ---------- settings (kept in Supabase so every device shares them) ---------- */
+function oldSettings(){
+  return {
+    model: lsGet('lc_model', DEFAULTS.model) || DEFAULTS.model,
+    region: lsGet('lc_region', DEFAULTS.region) || DEFAULTS.region,
+    profile: lsGet('lc_profile', ''),
+    domains: lsGet('lc_domains', DEFAULT_DOMAINS) || DEFAULT_DOMAINS,
+    auOnly: lsGet('lc_auonly', '1') === '1'
+  };
+}
+async function loadSettings(){
+  const {data, error} = await sb.from('label_settings').select('data').maybeSingle();
+  if(error){
+    if(isMissing(error)){ tablesOk = false; return; }
+    throw error;
+  }
+  tablesOk = true;
+  if(data && data.data){ S = {...DEFAULTS, ...data.data}; }
+  else{
+    S = {...DEFAULTS, ...oldSettings()};       // first sign-in: carry over what this phone had
+    await saveSettings();
+  }
+}
+async function saveSettings(){
+  const {error} = await sb.from('label_settings').upsert({user_id:user.id, data:S, updated_at:new Date().toISOString()});
+  if(error) throw error;
+}
+function fillSettingsForm(){
+  $('model').value = S.model; $('region').value = S.region;
+  $('domains').value = S.domains; $('profile').value = S.profile;
+  $('auOnly').checked = !!S.auOnly;
+}
+$('saveSettings').onclick = async () => {
+  S = {...S,
+    model: $('model').value.trim() || DEFAULTS.model,
+    region: $('region').value.trim() || DEFAULTS.region,
+    domains: $('domains').value.trim() || DEFAULT_DOMAINS,
+    profile: $('profile').value.trim()};
+  try{ await saveSettings(); fillSettingsForm(); say('saveMsg','ok','Saved.'); checkRelay(); }
+  catch(e){ say('saveMsg','err','Could not save: '+(e.message||e)); }
+};
+$('auOnly').onchange = async () => {
+  S.auOnly = $('auOnly').checked;
+  try{ await saveSettings(); }catch(e){}
+};
+$('btnSettings').onclick = () => show('settings', $('settings').classList.contains('hidden'));
+function getDomains(){
+  return String(S.domains||'').split(/[\s,]+/).map(d => d.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'')).filter(Boolean);
+}
+
+/* ---------- one-time setup help ---------- */
+function showTablesMissing(){
+  show('capture', false); show('historyCard', false); show('setupCard', true);
+}
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+  try{
+    const t = document.createElement('textarea'); t.value = text; t.style.position='fixed'; t.style.opacity='0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }catch(e){ return false; }
+}
+$('btnCopySql').onclick = async () => {
+  const ok = await copyText($('sqlText').textContent);
+  say('setupMsg', ok?'ok':'err', ok ? 'Copied. Paste it into the Supabase SQL Editor and press Run.' : 'Could not copy on this device. Open the setup file in the repo instead.');
+};
+$('btnRecheck').onclick = async () => { say('setupMsg','',''); await afterSignIn(); if(!tablesOk) say('setupMsg','err','The tables are still missing. Run the script, then try again.'); };
+$('btnCopyRelay').onclick = async () => {
+  const ok = await copyText($('relayText').textContent);
+  say('relayCopyMsg', ok?'ok':'err', ok ? 'Copied. Paste it into the ai function and deploy.' : 'Could not copy on this device. Use ai-relay.ts from the repo.');
+};
+
+/* ---------- Claude, through the Supabase "ai" function ---------- */
+async function relayFetch(payload, ms){
+  const {data} = await sb.auth.getSession();
+  const session = data && data.session;
+  if(!session) throw new Error('Sign in again.');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try{
+    const res = await fetch(SB_URL + '/functions/v1/ai', {
+      method:'POST', signal:ctl.signal,
+      headers:{'content-type':'application/json', apikey:SB_KEY, Authorization:'Bearer ' + session.access_token},
+      body: JSON.stringify(payload)
+    });
+    const j = await res.json().catch(() => ({}));
+    return {res, j};
+  } finally { clearTimeout(timer); }
+}
+function relayProblem(status, j){
+  const e = j && j.error;
+  if(typeof e === 'string'){
+    if(/not allowed: tools|only the web search tool/i.test(e)) return 'The ai function in Supabase still has the old relay code, which blocks web search. Paste the new relay code and deploy it again (Settings > Claude connection).';
+    return e;
+  }
+  if(status === 404) return 'No "ai" function was found in Supabase. Create one named exactly ai (Settings > Claude connection).';
+  if(status === 504 || status === 546) return 'The AI took longer than Supabase allows (150 seconds on the free plan). Try again.';
+  if(status === 401 || status === 403) return e ? 'The API key held in Supabase was not accepted. Replace the ANTHROPIC_API_KEY secret.' : 'Supabase refused the request. Turn off "Verify JWT" for the ai function, or sign in again.';
+  const m = (e && e.message) || (j && j.message) || ('HTTP ' + status);
+  if(status === 429) return 'Claude is busy or the rate limit was reached. Wait a minute and try again.';
+  if(/credit|balance/i.test(m)) return 'The Anthropic account has run out of credit. Add credit at console.anthropic.com.';
+  return m;
+}
+async function checkRelay(){
+  relay = {state:'checking', why:'', model:''}; drawRelay();
+  try{
+    const {res, j} = await relayFetch({check:true, model:S.model}, 30000);
+    if(res.ok && j.ok) relay = {state:'ok', why:'', model:j.model};
+    else relay = {state:'error', why:relayProblem(res.status, j), model:''};
+  }catch(e){
+    relay = {state:'error', why:'No working "ai" function could be reached in Supabase. Set it up in Settings, or check the connection.', model:''};
+  }
+  drawRelay();
+}
+function drawRelay(){
+  const st = $('relayStatus'), line = $('relayLine');
+  if(relay.state === 'ok'){
+    st.innerHTML = '<div class="okmsg">Connected through Supabase · '+esc(relay.model)+'</div>';
+    line.innerHTML = '';
+  }else if(relay.state === 'error'){
+    st.innerHTML = '<div class="err">'+esc(relay.why)+'</div>';
+    line.innerHTML = '<div class="err">'+esc(relay.why)+'\n\nOpen Settings > Claude connection for the steps.</div>';
+    $('relayHelp').open = true;
+  }else{
+    st.textContent = relay.state === 'checking' ? 'Checking…' : '';
+    line.innerHTML = '';
+  }
+}
+$('btnTest').onclick = checkRelay;
 
 /* ---------- images ---------- */
 $('btnCamera').onclick  = () => $('fileCam').click();
@@ -149,7 +569,7 @@ $('fileLib').onchange = e => addFiles(e.target.files);
 function addFiles(list){
   [...list].forEach(f => {
     if(images.length >= 4) return;
-    shrink(f).then(img => { images.push(img); renderThumbs(); }).catch(()=>{});
+    shrink(f).then(img => { if(images.length < 4){ images.push(img); renderThumbs(); } }).catch(()=>{});
   });
   $('fileCam').value = ''; $('fileLib').value = '';
 }
@@ -182,20 +602,22 @@ function renderThumbs(){
 }
 
 /* ---------- analysis ---------- */
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
 function buildPrompt(){
-  const region = LS.get('lc_region','Australia (FSANZ)') || 'Australia (FSANZ)';
-  const profile = LS.get('lc_profile','');
+  const region = S.region || DEFAULTS.region;
+  const profile = S.profile || '';
   const product = $('product').value.trim();
   const manual = $('manual').value.trim();
   return `You are a food-label analyst. The user has photographed (or typed) the ingredients of a packaged food. Today is ${new Date().toDateString()}.
 
 Steps:
 1. Read the ingredients list from the image(s) or the typed text below. Transcribe it accurately, in order. Also note any allergen statements ("contains", "may contain") and any nutrition figures you can see (sugar, sodium, saturated fat) that matter.
-2. Use web search to check the ingredients that could plausibly raise concern: additives and E-numbers/INS numbers, preservatives, colours, sweeteners, emulsifiers, flavour enhancers, highly processed ingredients, high sugar/salt/fat, allergens, and anything with recent regulatory action, recalls or notable studies. Prioritise authoritative sources (${region} regulator, FSANZ, EFSA, FDA, WHO/IARC, NHMRC, Cochrane, major health bodies). Don't search for plain, harmless ingredients like water or flour.
+2. Use web search to check the ingredients that could plausibly raise concern: additives and E-numbers/INS numbers, preservatives, colours, sweeteners, emulsifiers, flavour enhancers, highly processed ingredients, high sugar/salt/fat, allergens, and anything with recent regulatory action, recalls or notable studies. ${$('auOnly').checked
+  ? 'Web search is restricted to validated Australian government sources (' + getDomains().join(', ') + '). Base every concern on what these sources say. If they have nothing specific on an ingredient, say plainly that no specific concern is recorded by these sources and whether it is approved under the Australia New Zealand Food Standards Code, rather than guessing or citing outside research.'
+  : 'Prioritise authoritative sources (' + region + ' regulator, FSANZ first, then EFSA, FDA, WHO/IARC, NHMRC, Cochrane, major health bodies).'}
+Don't search for plain, harmless ingredients like water or flour.
 3. Be balanced and proportionate: distinguish solid evidence from weak/speculative claims, and say when something is approved and generally safe at normal intake. Do not scaremonger.
 4. Tailor to the user's situation where given.
+5. Nutrition: if a Nutrition Information Panel is visible in the image(s) or typed below, transcribe its figures into the "nutrition" object. Copy only what the label shows, as plain numbers (no units), and use null for anything not shown. Do NOT estimate or look up nutrition figures. If only kJ is shown, also give calories_kcal as kJ divided by 4.184, rounded. Fill per_serving and per_100g separately from the matching columns; leave one null if the label has only one. If no panel is visible, set "found" to false.
 
 Region/regulator focus: ${region}
 User's situation: ${profile || 'none given'}
@@ -211,6 +633,10 @@ After researching, reply with ONLY a single JSON object, no markdown fences and 
  "flags": [{"ingredient":"name (with E-number if any)","level":"low|moderate|high","concern":"what the concern is and how strong the evidence is","regulatory":"status in ${region} and elsewhere if relevant"}],
  "actions": ["specific practical action 1","action 2"],
  "good_points": ["any positives, optional"],
+ "nutrition": {"found": true, "serving_size": "e.g. 30 g or empty", "servings_per_pack": "e.g. 10 or empty",
+   "per_serving": {"energy_kj": null, "calories_kcal": null, "protein_g": null, "carbs_g": null, "sugars_g": null, "fat_g": null, "sat_fat_g": null, "fibre_g": null, "sodium_mg": null},
+   "per_100g": {"energy_kj": null, "calories_kcal": null, "protein_g": null, "carbs_g": null, "sugars_g": null, "fat_g": null, "sat_fat_g": null, "fibre_g": null, "sodium_mg": null},
+   "note": "anything uncertain about the figures, else empty string"},
  "legibility_note": "mention if the label was hard to read or anything was uncertain, else empty string"
 }
 "level" for overall means the level of concern for a typical consumer (adjusted for the user's situation). Keep flags to genuinely noteworthy ingredients (max 10), highest concern first. If the image does not show an ingredients list, say so in legibility_note and return empty arrays.`;
@@ -219,44 +645,32 @@ After researching, reply with ONLY a single JSON object, no markdown fences and 
 function setStatus(html){ $('status').innerHTML = html; }
 
 $('btnAnalyse').onclick = async () => {
-  const key = LS.get('lc_key','');
-  if(!key){ $('settings').classList.remove('hidden'); setStatus('<div class="err">Add your Anthropic API key in Settings first.</div>'); return; }
+  if(!user){ showSignedOut(); return; }
   if(!images.length && !$('manual').value.trim()){ setStatus('<div class="err">Take a photo of the ingredients or type them in.</div>'); return; }
 
   $('result').innerHTML = '';
   $('btnAnalyse').disabled = true;
-  setStatus('<div class="card spinner"><div class="spin"></div><div>Reading the label and searching the web for concerns… this can take up to a minute.</div></div>');
+  setStatus('<div class="card spinner"><div class="spin"></div><div>Reading the label and searching for concerns… this can take up to a minute. Keep this screen open.</div></div>');
 
   const content = images.map(i => ({type:'image', source:{type:'base64', media_type:'image/jpeg', data:i.b64}}));
   content.push({type:'text', text: buildPrompt()});
+  const tool = {type:'web_search_20250305', name:'web_search', max_uses:6};
+  if($('auOnly').checked && getDomains().length) tool.allowed_domains = getDomains();
+  const request = {model: S.model || DEFAULTS.model, max_tokens:4096, tools:[tool], messages:[{role:'user', content}]};
 
   try{
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{
-        'content-type':'application/json',
-        'x-api-key': key,
-        'anthropic-version':'2023-06-01',
-        'anthropic-dangerous-direct-browser-access':'true'
-      },
-      body: JSON.stringify({
-        model: LS.get('lc_model','claude-sonnet-5-5') || 'claude-sonnet-5-5',
-        max_tokens: 4096,
-        tools:[{type:'web_search_20250305', name:'web_search', max_uses:6}],
-        messages:[{role:'user', content}]
-      })
-    });
-    const data = await r.json();
-    if(!r.ok) throw new Error((data.error && data.error.message) || ('HTTP '+r.status));
-    handleResponse(data);
+    const {res, j} = await relayFetch({request}, 150000);
+    if(!res.ok) throw new Error(relayProblem(res.status, j));
+    await handleResponse(j);
   }catch(e){
-    setStatus('<div class="err">Something went wrong: '+esc(e.message || e)+'\n\nCheck your API key, model name and internet connection in Settings.</div>');
+    const m = e.name === 'AbortError' ? 'The request took too long and was stopped. Try again.' : (e.message || String(e));
+    setStatus('<div class="err">Something went wrong: '+esc(m)+'</div>');
   }finally{
     $('btnAnalyse').disabled = false;
   }
 };
 
-function handleResponse(data){
+async function handleResponse(data){
   const blocks = data.content || [];
   const sources = new Map();
   let text = '';
@@ -273,13 +687,77 @@ function handleResponse(data){
   let obj;
   try{ obj = JSON.parse(text.slice(a, z+1)); }
   catch(e){
-    setStatus('');
+    setStatus(data.stop_reason === 'max_tokens' ? '<div class="err">The answer was cut off because it was too long. Try again with fewer photos.</div>' : '');
     $('result').innerHTML = '<div class="card"><h2>Result</h2><div style="white-space:pre-wrap;line-height:1.5">'+esc(text)+'</div></div>';
     return;
   }
   setStatus('');
-  render(obj, [...sources.entries()]);
-  saveHistory(obj);
+  const src = [...sources.entries()];
+  render(obj, src);
+  await saveScan(obj, src);
+}
+
+/* ---------- results ---------- */
+function nnum(v){ if(v===null || v===undefined || v==='') return null; const n = parseFloat(v); return isFinite(n) ? n : null; }
+function nfmt(n, d){ if(n===null) return '–'; const f = Math.pow(10, d||0); return String(Math.round(n*f)/f); }
+function nutCol(c){
+  if(!c) return null;
+  const x = {
+    kj: nnum(c.energy_kj), kcal: nnum(c.calories_kcal), p: nnum(c.protein_g), c: nnum(c.carbs_g),
+    s: nnum(c.sugars_g), f: nnum(c.fat_g), sf: nnum(c.sat_fat_g), fi: nnum(c.fibre_g), na: nnum(c.sodium_mg)
+  };
+  if(x.kcal===null && x.kj!==null) x.kcal = x.kj / 4.184;
+  if(x.kj===null && x.kcal!==null) x.kj = x.kcal * 4.184;
+  const any = Object.values(x).some(v => v!==null);
+  return any ? x : null;
+}
+function nutritionHtml(n){
+  const ps = n && nutCol(n.per_serving), p100 = n && nutCol(n.per_100g);
+  if(!ps && !p100){
+    return '<div class="card"><h2>Calories &amp; macros</h2><p class="mute" style="margin:0">No nutrition panel was readable. Add a photo of the Nutrition Information Panel to see calories and macros.</p></div>';
+  }
+  const rows = [
+    ['Energy', c => c.kcal===null ? '–' : nfmt(c.kcal,0)+' kcal · '+nfmt(c.kj,0)+' kJ'],
+    ['Protein', c => nfmt(c.p,1)+(c.p===null?'':' g')],
+    ['Carbohydrate', c => nfmt(c.c,1)+(c.c===null?'':' g')],
+    ['  of which sugars', c => nfmt(c.s,1)+(c.s===null?'':' g')],
+    ['Fat', c => nfmt(c.f,1)+(c.f===null?'':' g')],
+    ['  of which saturated', c => nfmt(c.sf,1)+(c.sf===null?'':' g')],
+    ['Fibre', c => nfmt(c.fi,1)+(c.fi===null?'':' g')],
+    ['Sodium', c => nfmt(c.na,0)+(c.na===null?'':' mg')]
+  ];
+  const cols = [];
+  if(ps)   cols.push(['Per serving' + (n.serving_size ? ' ('+esc(n.serving_size)+')' : ''), ps]);
+  if(p100) cols.push(['Per 100 g', p100]);
+  let h = '<div class="card"><h2>Calories &amp; macros</h2>';
+  h += '<table style="width:100%;border-collapse:collapse;font-size:15px"><tr><th style="text-align:left"></th>'
+     + cols.map(c => '<th style="text-align:right;font-size:12px;color:var(--mute);font-weight:600;padding:4px 0 6px 8px">'+c[0]+'</th>').join('') + '</tr>';
+  rows.forEach(r => {
+    const sub = r[0].charAt(0) === ' ';
+    h += '<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0;'+(sub?'padding-left:14px;color:var(--mute);font-size:14px':'font-weight:600')+'">'+esc(r[0].trim())+'</td>'
+       + cols.map(c => '<td style="text-align:right;padding:8px 0 8px 8px;'+(sub?'color:var(--mute);font-size:14px':'')+'">'+esc(r[1](c[1]))+'</td>').join('') + '</tr>';
+  });
+  h += '</table>';
+  if(n.servings_per_pack) h += '<p class="mute" style="margin:10px 0 0">Servings per pack: '+esc(n.servings_per_pack)+'</p>';
+
+  // share of energy from macros (protein/carb 17 kJ/g, fat 37 kJ/g, Australian factors)
+  const m = ps || p100;
+  if(m.p!==null && m.c!==null && m.f!==null){
+    const ep = m.p*17, ec = m.c*17, ef = m.f*37, tot = ep+ec+ef;
+    if(tot > 0){
+      const pp = Math.round(ep/tot*100), pc = Math.round(ec/tot*100), pf = Math.max(0, 100-pp-pc);
+      h += '<div style="margin-top:14px"><div class="mute" style="margin-bottom:6px">Where the energy comes from</div>'
+         + '<div style="display:flex;height:14px;border-radius:99px;overflow:hidden;border:1px solid var(--line)">'
+         + '<div style="width:'+pp+'%;background:#38bdf8"></div><div style="width:'+pc+'%;background:#a3e635"></div><div style="width:'+pf+'%;background:#f59e0b"></div></div>'
+         + '<div class="mute" style="margin-top:6px;display:flex;gap:14px;flex-wrap:wrap">'
+         + '<span><span class="dot" style="background:#38bdf8"></span>Protein '+pp+'%</span>'
+         + '<span><span class="dot" style="background:#a3e635"></span>Carbs '+pc+'%</span>'
+         + '<span><span class="dot" style="background:#f59e0b"></span>Fat '+pf+'%</span></div></div>';
+    }
+  }
+  if(n.note) h += '<p class="mute" style="margin:10px 0 0">'+esc(n.note)+'</p>';
+  h += '<p class="mute" style="margin:10px 0 0">Figures are copied from the label. Check them against the pack.</p></div>';
+  return h;
 }
 
 const LV = {none:'No notable concerns', low:'Low concern', moderate:'Moderate concern', high:'High concern'};
@@ -294,6 +772,8 @@ function render(o, sources){
      + '<div style="color:#cbd5e1;line-height:1.45">'+esc(ov.summary)+'</div></div>';
 
   if(o.legibility_note) h += '<div class="card"><p class="mute" style="margin:0">⚠️ '+esc(o.legibility_note)+'</p></div>';
+
+  h += nutritionHtml(o.nutrition);
 
   if((o.flags||[]).length){
     h += '<div class="card"><h2>Ingredients of note</h2>';
@@ -324,40 +804,82 @@ function render(o, sources){
        + o.ingredients_read.map(x => '<span class="chip">'+esc(x)+'</span>').join('') + '</div>'
        + '<p class="mute">If anything here is wrong, retake the photo closer or type the ingredients in.</p></div>';
   }
-  if(sources.length){
+  const srcs = (sources || []).filter(s => Array.isArray(s) && /^https?:\/\//i.test(String(s[0])));
+  if(srcs.length){
     h += '<div class="card src"><h2>Sources</h2><ul class="plain">'
-       + sources.slice(0,12).map(([u,t]) => '<li><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a></li>').join('')
+       + srcs.slice(0,12).map(([u,t]) => '<li><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a></li>').join('')
        + '</ul></div>';
   }
   $('result').innerHTML = h;
   $('result').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-/* ---------- history ---------- */
-function getHist(){ try{ return JSON.parse(LS.get('lc_hist','[]')); }catch(e){ return []; } }
-function saveHistory(o){
-  const h = getHist();
-  h.unshift({t: Date.now(), obj: o});
-  LS.set('lc_hist', JSON.stringify(h.slice(0,20)));
+/* ---------- history (Supabase table label_scans) ---------- */
+async function saveScan(obj, sources){
+  try{
+    const {error} = await sb.from('label_scans').insert({
+      product: String(obj.product || '').slice(0,200) || null,
+      level: lvl(obj.overall && obj.overall.level),
+      data: obj, sources
+    });
+    if(error) throw error;
+    loadHistory();
+  }catch(e){
+    setStatus('<div class="err">The result is shown above but could not be saved to Supabase: '+esc(e.message||e)+'</div>');
+  }
+}
+async function loadHistory(){
+  const {data, error} = await sb.from('label_scans').select('id,created_at,product,level,data,sources').order('created_at', {ascending:false}).limit(30);
+  if(error){
+    if(isMissing(error)){ tablesOk = false; showTablesMissing(); return; }
+    $('history').innerHTML = '<div class="err">Could not load your scans: '+esc(error.message)+'</div>'; return;
+  }
+  histRows = data || [];
   renderHistory();
 }
 function renderHistory(){
-  const h = getHist();
-  if(!h.length){ $('history').innerHTML = '<span class="mute">Nothing yet.</span>'; return; }
+  if(!histRows.length){ $('history').innerHTML = '<span class="mute">Nothing yet.</span>'; return; }
   $('history').innerHTML = '';
-  h.forEach((x,i) => {
-    const L = lvl(x.obj.overall && x.obj.overall.level);
+  histRows.forEach(x => {
+    const L = lvl(x.level || (x.data && x.data.overall && x.data.overall.level));
     const d = document.createElement('div'); d.className = 'hist';
-    d.innerHTML = '<div><span class="dot '+L+'"></span><b>'+esc(x.obj.product || 'Product')+'</b><div class="mute">'
-      + new Date(x.t).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})
-      + ' · ' + LV[L] + '</div></div><button class="icon-btn">View</button>';
-    d.querySelector('button').onclick = () => { render(x.obj, []); };
+    d.innerHTML = '<div><span class="dot '+L+'"></span><b>'+esc(x.product || (x.data && x.data.product) || 'Product')+'</b><div class="mute">'
+      + new Date(x.created_at).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})
+      + ' · ' + LV[L] + '</div></div><div class="btns"><button class="icon-btn" data-a="view">View</button><button class="icon-btn" data-a="del" aria-label="Delete">🗑</button></div>';
+    d.querySelector('[data-a=view]').onclick = () => render(x.data, x.sources || []);
+    d.querySelector('[data-a=del]').onclick = async () => {
+      if(!confirm('Delete this scan?')) return;
+      const {error} = await sb.from('label_scans').delete().eq('id', x.id);
+      if(error){ setStatus('<div class="err">Could not delete: '+esc(error.message)+'</div>'); return; }
+      histRows = histRows.filter(r => r.id !== x.id); renderHistory();
+    };
     $('history').appendChild(d);
   });
 }
 
-loadSettings();
-renderHistory();
+/* ---------- leftovers from the earlier phone-only version ---------- */
+function oldHist(){ try{ const a = JSON.parse(lsGet('lc_hist','[]')); return Array.isArray(a) ? a.filter(x => x && x.obj) : []; }catch(e){ return []; } }
+function showOldData(){
+  const h = oldHist(), k = lsGet('lc_key','');
+  show('oldHist', h.length > 0); show('oldKey', !!k);
+  show('oldData', h.length > 0 || !!k);
+  if(h.length) $('oldHistText').textContent = h.length + ' scan' + (h.length===1?'':'s') + ' from the earlier version are still saved only on this phone.';
+}
+$('btnMoveHist').onclick = async () => {
+  const h = oldHist();
+  const rows = h.map(x => ({
+    product: String(x.obj.product || '').slice(0,200) || null,
+    level: lvl(x.obj.overall && x.obj.overall.level),
+    data: x.obj, sources: [],
+    created_at: new Date(x.t || Date.now()).toISOString()
+  }));
+  const {error} = await sb.from('label_scans').insert(rows);
+  if(error){ say('oldMsg','err','Could not move them: '+error.message); return; }
+  lsDel('lc_hist'); say('oldMsg','ok','Moved '+rows.length+' scan(s) to Supabase.'); showOldData(); loadHistory();
+};
+$('btnDropKey').onclick = () => { lsDel('lc_key'); say('oldMsg','ok','Key removed from this browser.'); showOldData(); };
+
+boot();
 </script>
 </body>
 </html>
